@@ -163,7 +163,7 @@ function OrderDetail() {
                 <TableHead className="text-right">Ordered</TableHead>
                 <TableHead className="text-right">Delivered</TableHead>
                 <TableHead className="text-right">MRP</TableHead>
-                <TableHead className="text-right">Base TRP</TableHead>
+                <TableHead className="text-right">TP</TableHead>
                 <TableHead className="text-right">Net unit</TableHead>
                 <TableHead className="text-right">Line net</TableHead>
               </TableRow>
@@ -192,9 +192,9 @@ function OrderDetail() {
         <Section title="Money">
           <dl className="flex flex-col gap-2 text-sm">
             <Line label="Total MRP" value={o.total_mrp} />
-            <Line label="Base TRP" value={o.total_base_trp} />
+            <Line label="TP" value={o.total_base_trp} />
             <Line label={`SO discount (${formatPct(o.so_discount_pct)})`} value={-Number(o.so_discount_amt)} muted />
-            <Line label={`Extra discount (${formatPct(o.extra_discount_pct)})`} value={-Number(o.extra_discount_amt)} muted />
+            <Line label={`Special discount (${formatPct(o.extra_discount_pct)})`} value={-Number(o.extra_discount_amt)} muted />
             <Line label="Net order value" value={o.net_total} strong />
             <div className="my-1 border-t" />
             <Line label="Delivered value" value={o.delivered_value} />

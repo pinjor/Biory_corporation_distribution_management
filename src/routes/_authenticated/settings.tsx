@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { settingsQuery } from "@/lib/queries";
 import { useSession } from "@/lib/session";
-import { baseTrp, computeOrderTotals } from "@/lib/pricing";
+import { computeOrderTotals, standardDiscountPctOfTp, tradePrice } from "@/lib/pricing";
 import { errorMessage } from "@/lib/format";
 
 type Settings = Database["public"]["Tables"]["app_settings"]["Row"];
@@ -32,23 +32,29 @@ function SettingsPage() {
   const save = useMutation({
     mutationFn: async () => {
       if (!f) return;
+      const factor = Number(f.tp_factor);
+      if (!(factor > 1) || factor > 5) throw new Error("TP factor must be greater than 1 and at most 5");
       const { id: _id, updated_at: _u, ...rest } = f;
       const { error } = await api
         .from("app_settings")
-        .update({ ...rest, updated_at: new Date().toISOString() })
+        .update({ ...rest, tp_factor: factor, updated_at: new Date().toISOString() })
         .eq("id", 1);
       if (error) throw error;
     },
     onSuccess: () => {
       toast.success("Policy saved");
       qc.invalidateQueries({ queryKey: ["settings"] });
+      qc.invalidateQueries({ queryKey: ["products"] });
     },
     onError: (e) => toast.error(errorMessage(e)),
   });
   if (!f) return <PageLoader />;
   const ro = !s.isSuper;
   const set = (k: keyof Settings, v: unknown) => setF((x) => (x ? { ...x, [k]: v } : x));
-  const example = computeOrderTotals([{ mrp: 100, base_trp: baseTrp(100, Number(f.default_trade_discount_pct)), qty: 1 }], 5, 7);
+  const factor = Number(f.tp_factor) || 1.175;
+  const sampleTp = tradePrice(450, factor);
+  const samplePct = standardDiscountPctOfTp(factor);
+  const example = computeOrderTotals([{ mrp: 450, base_trp: sampleTp, qty: 1 }], Number(f.so_discount_max_pct) || 0, 0);
 
   return (
     <div>
@@ -61,23 +67,23 @@ function SettingsPage() {
       <div className="grid gap-6 lg:grid-cols-2">
         <Section title="Discounts">
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Default standard trade discount (%)" hint="Pre-filled on new products">
-              <Input disabled={ro} type="number" step="0.01" value={f.default_trade_discount_pct} onChange={(e) => set("default_trade_discount_pct", e.target.value)} />
+            <Field label="TP factor" hint="TP = MRP ÷ this. 1.175 makes the standard discount 17.50% of TP. Saving recalculates every product.">
+              <Input disabled={ro} type="number" min={1.001} max={5} step="0.001" value={f.tp_factor} onChange={(e) => set("tp_factor", e.target.value)} />
             </Field>
-            <Field label="SO discount maximum (%)" hint="SOs can apply 0 up to this">
+            <Field label="SO discount maximum (%)" hint="Taken off TP. An order can use 0 up to this.">
               <Input disabled={ro} type="number" step="0.01" value={f.so_discount_max_pct} onChange={(e) => set("so_discount_max_pct", e.target.value)} />
             </Field>
-            <Field label="Extra discount maximum (%)" hint="Hard ceiling, nobody can exceed">
+            <Field label="Special discount maximum (%)" hint="Taken off TP. Nobody can go above this.">
               <Input disabled={ro} type="number" step="0.01" value={f.extra_discount_max_pct} onChange={(e) => set("extra_discount_max_pct", e.target.value)} />
             </Field>
-            <Field label="Extra discount SO authority (%)" hint="Above this, the order waits for Admin approval">
+            <Field label="Special discount SO authority (%)" hint="Above this, the order waits for Admin approval">
               <Input disabled={ro} type="number" step="0.01" value={f.extra_discount_so_limit_pct} onChange={(e) => set("extra_discount_so_limit_pct", e.target.value)} />
             </Field>
           </div>
           <div className="mt-5 rounded-lg bg-primary-soft p-4 text-sm text-accent-foreground">
             <div className="font-semibold">Worked example</div>
-            MRP <Money value={100} /> at {f.default_trade_discount_pct}% trade discount → Base TRP <Money value={example.totalTrp} />. With 5% SO
-            and 7% extra discount the net is <Money value={example.net} />.
+            MRP <Money value={450} /> ÷ {factor} = TP <Money value={sampleTp} />. Standard discount is {samplePct.toFixed(2)}% of TP
+            (<Money value={example.standardDiscount} />). At the SO maximum the net is <Money value={example.net} />.
           </div>
         </Section>
         <Section title="Stock & credit">

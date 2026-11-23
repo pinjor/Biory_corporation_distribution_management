@@ -20,6 +20,7 @@ export type Database = {
           company_name: string
           company_phone: string | null
           default_trade_discount_pct: number
+          tp_factor: number
           enforce_credit_limit: boolean
           extra_discount_max_pct: number
           extra_discount_so_limit_pct: number
@@ -33,6 +34,7 @@ export type Database = {
           company_name?: string
           company_phone?: string | null
           default_trade_discount_pct?: number
+          tp_factor?: number
           enforce_credit_limit?: boolean
           extra_discount_max_pct?: number
           extra_discount_so_limit_pct?: number
@@ -46,6 +48,7 @@ export type Database = {
           company_name?: string
           company_phone?: string | null
           default_trade_discount_pct?: number
+          tp_factor?: number
           enforce_credit_limit?: boolean
           extra_discount_max_pct?: number
           extra_discount_so_limit_pct?: number

@@ -336,7 +336,7 @@ function ProductSales({ from, to, productId }: { from: string; to: string; produ
         { label: "Ordered qty", get: (r) => r.qty, num: true },
         { label: "Delivered qty", get: (r) => r.delivered, num: true },
         { label: "MRP value", get: (r) => r.mrp, money: true },
-        { label: "Base TRP", get: (r) => r.trp, money: true },
+        { label: "TP", get: (r) => r.trp, money: true },
         { label: "Net ordered", get: (r) => r.net, money: true },
         { label: "Net delivered", get: (r) => r.deliveredValue, money: true },
       ]}
@@ -406,9 +406,9 @@ function Discounts({ from, to }: { from: string; to: string }) {
         { label: "SO", get: (r) => r.profiles?.full_name },
         { label: "Status", get: (r) => r.status },
         { label: "SO %", get: (r) => r.so_discount_pct, num: true },
-        { label: "Extra %", get: (r) => r.extra_discount_pct, num: true },
+        { label: "Special %", get: (r) => r.extra_discount_pct, num: true },
         { label: "Excess?", get: (r) => (Number(r.extra_discount_pct) > limit ? "Above SO authority" : "") },
-        { label: "Base TRP", get: (r) => r.total_base_trp, money: true },
+        { label: "TP", get: (r) => r.total_base_trp, money: true },
         { label: "Discount given", get: (r) => Number(r.so_discount_amt) + Number(r.extra_discount_amt), money: true },
       ]}
     />
@@ -476,7 +476,7 @@ function Expiry({ productId }: { productId: string }) {
         { label: "Expiry", get: (r) => formatDate(r.expiry_date) },
         { label: "Status", get: (r) => ((r.days_to_expiry ?? 0) <= 0 ? "EXPIRED" : `${r.days_to_expiry} days left`) },
         { label: "Qty", get: (r) => r.qty, num: true },
-        { label: "Value at TRP", get: (r) => r.value_trp, money: true },
+        { label: "Value at TP", get: (r) => r.value_trp, money: true },
       ]}
     />
   );

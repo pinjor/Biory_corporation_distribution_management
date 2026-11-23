@@ -1,18 +1,26 @@
 /**
- * Client-side mirror of the server pricing rules (create_order in the database).
+ * Client-side mirror of the server pricing rules.
  * The server always recalculates; this is only for the live order preview.
  *
- *   Base TRP      = MRP × (1 − standard trade discount %)
- *   Line TRP      = Base TRP × qty
- *   SO discount   = % of Base TRP (0 – SO max)
- *   Extra discount= % of Base TRP (0 – extra max; above SO authority needs approval)
- *   Net           = Line TRP × (1 − (SO% + Extra%) / 100)
+ *   TP                = MRP ÷ TP factor          (1.175 → 382.98 on MRP 450)
+ *   Standard discount = TP × (factor − 1)        (17.50% of TP, equal to MRP − TP)
+ *   SO discount       = TP × SO%                 (0 – SO max, default 2.5%)
+ *   Special discount  = TP × special%            (0 – special max, default 60%)
+ *   Net               = TP × (1 − (SO% + special%) / 100)
  */
 
 export const round2 = (x: number) => Math.round((x + Number.EPSILON) * 100) / 100;
 
-export function baseTrp(mrp: number, tradeDiscountPct: number): number {
-  return round2(mrp * (1 - tradeDiscountPct / 100));
+/** Trade price from MRP and the company factor. */
+export function tradePrice(mrp: number, tpFactor: number): number {
+  if (!(mrp > 0) || !(tpFactor > 1)) return 0;
+  return round2(mrp / tpFactor);
+}
+
+/** Standard trade discount as a percent of TP. 1.175 → 17.5. */
+export function standardDiscountPctOfTp(tpFactor: number): number {
+  if (!(tpFactor > 1)) return 0;
+  return round2((tpFactor - 1) * 100);
 }
 
 export interface PricingLineInput {
@@ -62,7 +70,7 @@ export function checkDiscounts(soPct: number, extraPct: number, policy: Discount
   if (!Number.isFinite(soPct) || soPct < 0 || soPct > policy.so_discount_max_pct)
     errors.push(`SO discount must be between 0% and ${policy.so_discount_max_pct}%`);
   if (!Number.isFinite(extraPct) || extraPct < 0 || extraPct > policy.extra_discount_max_pct)
-    errors.push(`Extra discount must be between 0% and ${policy.extra_discount_max_pct}%`);
+    errors.push(`Special discount must be between 0% and ${policy.extra_discount_max_pct}%`);
   const needsApproval = extraPct > policy.extra_discount_so_limit_pct;
   return { errors, needsApproval };
 }

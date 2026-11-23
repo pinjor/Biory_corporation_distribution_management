@@ -61,7 +61,7 @@ begin
   if c.id is null or c.status <> 'active' then raise exception 'Chemist not found or inactive'; end if;
   p_so_discount_pct := coalesce(p_so_discount_pct, 0); p_extra_discount_pct := coalesce(p_extra_discount_pct, 0);
   if p_so_discount_pct < 0 or p_so_discount_pct > s.so_discount_max_pct then raise exception 'SO discount must be between 0 and % percent', s.so_discount_max_pct; end if;
-  if p_extra_discount_pct < 0 or p_extra_discount_pct > s.extra_discount_max_pct then raise exception 'Extra discount must be between 0 and % percent', s.extra_discount_max_pct; end if;
+  if p_extra_discount_pct < 0 or p_extra_discount_pct > s.extra_discount_max_pct then raise exception 'Special discount must be between 0 and % percent', s.extra_discount_max_pct; end if;
   if jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) = 0 then raise exception 'Add at least one product'; end if;
   v_factor := 1 - (p_so_discount_pct + p_extra_discount_pct) / 100;
   v_loc := case when v_central then public.central_location() else public.so_location(v_so) end;

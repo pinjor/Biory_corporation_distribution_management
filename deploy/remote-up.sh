@@ -138,7 +138,12 @@ echo "Building and starting BIORY on port ${HTTP_PORT}. Other projects stay as t
 docker compose up -d --build
 
 shopt -s nullglob
+# 10_sample_lists.sql fills demo rows. Production deploys must not add sample pharmacies or stock.
 for sql in backend/sql/0[2-9]_*.sql backend/sql/1[0-9]_*.sql; do
+  if [[ "$(basename "$sql")" == "10_sample_lists.sql" ]]; then
+    echo "Skipping ${sql}."
+    continue
+  fi
   echo "Updating the database from ${sql}."
   docker compose exec -T postgres psql -U biory_owner -d biory -v ON_ERROR_STOP=1 < "$sql"
 done

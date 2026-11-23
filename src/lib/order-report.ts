@@ -338,9 +338,9 @@ function reportPdf(
   rightText(R, y + 8, "BDT", 8, true);
   const totals: [string, string, boolean][] = [
     ["Total MRP:", amount(order.total_mrp), false],
-    ["Base TRP:", amount(order.total_base_trp), false],
+    ["TP:", amount(order.total_base_trp), false],
     [`SO discount (${formatPct(order.so_discount_pct)}):`, amount(order.so_discount_amt), false],
-    [`Extra discount (${formatPct(order.extra_discount_pct)}):`, amount(order.extra_discount_amt), false],
+    [`Special discount (${formatPct(order.extra_discount_pct)}):`, amount(order.extra_discount_amt), false],
     ["Net order value:", amount(order.net_total), true],
     ["Delivered:", amount(order.delivered_value), false],
     ["Collected:", amount(order.collected_value), false],

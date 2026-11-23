@@ -56,7 +56,7 @@ begin
     raise exception 'SO discount must be between 0 and % percent', s.so_discount_max_pct;
   end if;
   if p_extra_discount_pct < 0 or p_extra_discount_pct > s.extra_discount_max_pct then
-    raise exception 'Extra discount must be between 0 and % percent', s.extra_discount_max_pct;
+    raise exception 'Special discount must be between 0 and % percent', s.extra_discount_max_pct;
   end if;
   if jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) = 0 then
     raise exception 'Add at least one product';

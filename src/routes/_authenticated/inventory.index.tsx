@@ -191,7 +191,7 @@ function InventoryPage() {
 
       <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">
         <StatCard label="Units on hand" value={<Qty value={totals.units} />} active={!expiry} onClick={showAll} />
-        <StatCard label="Value at TRP" value={formatBDT(totals.value)} active={!expiry} onClick={showAll} />
+        <StatCard label="Value at TP" value={formatBDT(totals.value)} active={!expiry} onClick={showAll} />
         <StatCard
           label="Near expiry batches"
           value={totals.nearN}
@@ -268,7 +268,7 @@ function InventoryPage() {
                 <TableHead>Batch</TableHead>
                 <TableHead>Expiry</TableHead>
                 <TableHead className="text-right">On hand</TableHead>
-                <TableHead className="text-right">Base TRP</TableHead>
+                <TableHead className="text-right">TP</TableHead>
                 <TableHead className="text-right">Value</TableHead>
               </TableRow>
             </TableHeader>

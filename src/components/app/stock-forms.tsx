@@ -132,7 +132,7 @@ export function BatchReceiptForm({ type }: { type: "PURCHASE_RECEIPT" | "OPENING
         </div>
         {p && (
           <div className="rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground sm:col-span-2 lg:col-span-3">
-            {p.name}: MRP ৳{p.mrp} · trade discount {p.trade_discount_pct}% · Base TRP ৳{p.base_trp}
+            {p.name}: MRP ৳{p.mrp} · TP ৳{p.base_trp}
           </div>
         )}
       </form>

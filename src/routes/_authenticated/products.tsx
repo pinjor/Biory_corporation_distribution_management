@@ -16,8 +16,8 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { masterValuesQuery, productsQuery, settingsQuery, type MasterValue } from "@/lib/queries";
 import { useSession } from "@/lib/session";
-import { baseTrp } from "@/lib/pricing";
-import { errorMessage, formatPct, inDateRange } from "@/lib/format";
+import { standardDiscountPctOfTp, tradePrice } from "@/lib/pricing";
+import { errorMessage, inDateRange } from "@/lib/format";
 type Product = Database["public"]["Tables"]["products"]["Row"];
 
 export const Route = createFileRoute("/_authenticated/products")({
@@ -48,7 +48,7 @@ function ProductsPage() {
     <div>
       <PageHeader
         title="Products"
-        description="Medicines and promotional items. Base TRP is always MRP less the product's standard trade discount."
+        description="Medicines and promotional items. TP is MRP divided by the company factor. Saved orders keep the price they were booked at."
         actions={
           <>
             {s.isWarehouse && (
@@ -86,8 +86,8 @@ function ProductsPage() {
                 <TableHead>Product</TableHead>
                 <TableHead>Category</TableHead>
                 <TableHead className="text-right">MRP</TableHead>
-                <TableHead className="text-right">Trade disc.</TableHead>
-                <TableHead className="text-right">Base TRP</TableHead>
+                <TableHead className="text-right">Std. discount</TableHead>
+                <TableHead className="text-right">TP</TableHead>
                 <TableHead className="text-right">Reorder</TableHead>
                 <TableHead>Status</TableHead>
                 {s.isWarehouse && <TableHead />}
@@ -107,7 +107,7 @@ function ProductsPage() {
                     <StatusBadge status={p.kind === "saleable" ? "CONFIRMED" : "PARTIAL"} label={p.kind === "promotional" ? "Promotional gift" : "Medicine"} />
                   </TableCell>
                   <TableCell className="text-right"><Money value={p.mrp} /></TableCell>
-                  <TableCell className="num text-right">{formatPct(p.trade_discount_pct)}</TableCell>
+                  <TableCell className="text-right"><Money value={Math.max(0, Number(p.mrp) - Number(p.base_trp))} /></TableCell>
                   <TableCell className="text-right font-semibold"><Money value={p.base_trp} /></TableCell>
                   <TableCell className="num text-right">{p.reorder_level}</TableCell>
                   <TableCell><StatusBadge status={p.active ? "active" : "inactive"} /></TableCell>
@@ -157,7 +157,6 @@ function ProductDialog({ product, onClose }: { product: Partial<Product>; onClos
         category: null,
         kind: f.kind ?? "saleable",
         mrp: gift ? 0 : Number(f.mrp ?? 0),
-        trade_discount_pct: gift ? 0 : Number(f.trade_discount_pct ?? 0),
         reorder_level: Number(f.reorder_level ?? 0),
         active: f.active ?? true,
         updated_at: new Date().toISOString(),
@@ -221,9 +220,6 @@ function ProductDialog({ product, onClose }: { product: Partial<Product>; onClos
           {!gift && (
             <>
               <Field label="MRP (৳)"><Input type="number" min={0} step="0.01" value={f.mrp ?? 0} onChange={(e) => set("mrp", e.target.value)} /></Field>
-              <Field label="Standard trade discount (%)">
-                <Input type="number" min={0} max={100} step="0.01" value={f.trade_discount_pct ?? 0} onChange={(e) => set("trade_discount_pct", e.target.value)} />
-              </Field>
             </>
           )}
           <Field label="Reorder level (central)"><Input type="number" min={0} value={f.reorder_level ?? 0} onChange={(e) => set("reorder_level", e.target.value)} /></Field>
@@ -234,9 +230,11 @@ function ProductDialog({ product, onClose }: { product: Partial<Product>; onClos
         </div>
         {!gift && (
           <div className="rounded-lg bg-primary-soft px-4 py-3 text-sm text-accent-foreground">
-            Base TRP = <Money value={f.mrp} /> × (1 − {formatPct(f.trade_discount_pct)}) ={" "}
-            <strong><Money value={baseTrp(Number(f.mrp ?? 0), Number(f.trade_discount_pct ?? 0))} /></strong>
-            <div className="mt-1 text-xs text-muted-foreground">Existing orders keep the price they were booked at.</div>
+            TP = <Money value={f.mrp} /> ÷ {Number(settings?.tp_factor) || 1.175} ={" "}
+            <strong><Money value={tradePrice(Number(f.mrp ?? 0), Number(settings?.tp_factor) || 1.175)} /></strong>
+            <div className="mt-1 text-xs text-muted-foreground">
+              Standard discount is {standardDiscountPctOfTp(Number(settings?.tp_factor) || 1.175).toFixed(2)}% of TP. Change the factor in Pricing & policy.
+            </div>
           </div>
         )}
         <DialogFooter>

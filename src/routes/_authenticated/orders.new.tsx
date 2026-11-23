@@ -185,7 +185,7 @@ function NewOrder() {
   const so = Number(soPct) || 0;
   const extra = Number(extraPct) || 0;
   const totals = computeOrderTotals(lines.map((l) => ({ mrp: Number(l.product.mrp), base_trp: Number(l.product.base_trp), qty: l.qty })), so, extra);
-  const policy = settings ?? { so_discount_max_pct: 5, extra_discount_max_pct: 20, extra_discount_so_limit_pct: 5 };
+  const policy = settings ?? { so_discount_max_pct: 2.5, extra_discount_max_pct: 60, extra_discount_so_limit_pct: 5 };
   const disc = checkDiscounts(so, extra, policy);
   const overStock = lines.filter((l) => l.qty > (availMap.get(l.product.id) ?? 0));
   const saveBlock = !chemist
@@ -359,7 +359,7 @@ function NewOrder() {
                     <th className="px-3 py-2.5 font-semibold">Product</th>
                     <th className="px-1 py-2.5 text-center font-semibold">Stock</th>
                     <th className="px-1 py-2.5 text-center font-semibold">MRP</th>
-                    <th className="px-1 py-2.5 text-center font-semibold">TRP</th>
+                    <th className="px-1 py-2.5 text-center font-semibold">TP</th>
                     <th className="px-1 py-2.5 text-center font-semibold">Pack</th>
                     <th className="px-1 py-2.5 text-center font-semibold">Qty</th>
                     <th className="py-2.5" />
@@ -388,7 +388,7 @@ function NewOrder() {
                         </td>
                         <td className="px-1 py-2"><Input readOnly tabIndex={-1} value={product ? String(available) : ""} placeholder="—" aria-label="Stock" title={product ? String(available) : undefined} className={readOnlyField} /></td>
                         <td className="px-1 py-2"><Input readOnly tabIndex={-1} value={product ? String(product.mrp) : ""} placeholder="—" aria-label="MRP" className={readOnlyField} /></td>
-                        <td className="px-1 py-2"><Input readOnly tabIndex={-1} value={product ? String(product.base_trp) : ""} placeholder="—" aria-label="TRP" className={readOnlyField} /></td>
+                        <td className="px-1 py-2"><Input readOnly tabIndex={-1} value={product ? String(product.base_trp) : ""} placeholder="—" aria-label="TP" className={readOnlyField} /></td>
                         <td className="px-1 py-2"><Input readOnly tabIndex={-1} value={product?.pack_size ?? ""} placeholder="—" aria-label="Pack size" title={product?.pack_size || undefined} className={`${readOnlyField} text-xs`} /></td>
                         <td className="px-1 py-2">
                           <Input
@@ -432,7 +432,7 @@ function NewOrder() {
               <dl className="flex flex-col gap-2 text-sm">
                 <Row label="Total MRP" value={<Money value={totals.totalMrp} />} />
                 <Row label="Standard trade discount" value={<Money value={-totals.standardDiscount} />} muted />
-                <Row label="Base TRP" value={<Money value={totals.totalTrp} />} />
+                <Row label="TP" value={<Money value={totals.totalTrp} />} />
               </dl>
               <div className="grid grid-cols-2 gap-3">
                 <Field label={`SO discount (0–${policy.so_discount_max_pct}%)`}>
@@ -441,7 +441,7 @@ function NewOrder() {
                     <Input type="number" step="0.5" min={0} max={policy.so_discount_max_pct} value={soPct} onChange={(e) => setSoPct(e.target.value)} className="h-10 pl-8" />
                   </div>
                 </Field>
-                <Field label={`Extra discount (0–${policy.extra_discount_max_pct}%)`}>
+                <Field label={`Special discount (0–${policy.extra_discount_max_pct}%)`}>
                   <div className="relative">
                     <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">%</span>
                     <Input type="number" step="0.5" min={0} max={policy.extra_discount_max_pct} value={extraPct} onChange={(e) => setExtraPct(e.target.value)} className="h-10 pl-8" />
@@ -450,7 +450,7 @@ function NewOrder() {
               </div>
               <dl className="flex flex-col gap-2 text-sm">
                 <Row label="SO discount" value={<Money value={-totals.soAmt} />} muted />
-                <Row label="Extra discount" value={<Money value={-totals.extraAmt} />} muted />
+                <Row label="Special discount" value={<Money value={-totals.extraAmt} />} muted />
               </dl>
               <div className="flex items-center justify-between rounded-lg bg-emerald-50 px-3 py-3">
                 <span className="font-semibold">Net payable</span>

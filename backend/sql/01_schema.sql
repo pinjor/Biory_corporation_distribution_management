@@ -96,8 +96,9 @@ create table public.app_settings (
   company_address text not null default 'Dhaka, Bangladesh',
   company_phone text,
   default_trade_discount_pct numeric(5,2) not null default 15 check (default_trade_discount_pct between 0 and 100),
-  so_discount_max_pct numeric(5,2) not null default 5 check (so_discount_max_pct between 0 and 100),
-  extra_discount_max_pct numeric(5,2) not null default 20 check (extra_discount_max_pct between 0 and 100),
+  tp_factor numeric(8,4) not null default 1.175 check (tp_factor > 1 and tp_factor <= 5),
+  so_discount_max_pct numeric(5,2) not null default 2.5 check (so_discount_max_pct between 0 and 100),
+  extra_discount_max_pct numeric(5,2) not null default 60 check (extra_discount_max_pct between 0 and 100),
   extra_discount_so_limit_pct numeric(5,2) not null default 5 check (extra_discount_so_limit_pct between 0 and 100),
   near_expiry_days int not null default 90 check (near_expiry_days in (30,60,90,120,180)),
   enforce_credit_limit boolean not null default true,
@@ -135,7 +136,7 @@ create table public.products (
   kind text not null default 'saleable' check (kind in ('saleable','promotional')),
   mrp numeric(12,2) not null default 0 check (mrp >= 0),
   trade_discount_pct numeric(5,2) not null default 15 check (trade_discount_pct between 0 and 100),
-  base_trp numeric(12,2) generated always as (round(mrp * (1 - trade_discount_pct / 100), 2)) stored,
+  base_trp numeric(12,2) not null default 0,
   reorder_level int not null default 0 check (reorder_level >= 0),
   active boolean not null default true,
   created_at timestamptz not null default now(),
@@ -148,6 +149,42 @@ create policy "products write" on public.products for insert
   with check (public.has_any_role(public.current_user_id(), array['super_admin','admin','warehouse_admin']::public.app_role[]));
 create policy "products update" on public.products for update
   using (public.has_any_role(public.current_user_id(), array['super_admin','admin','warehouse_admin']::public.app_role[]));
+
+-- TP = MRP / company factor. 1.175 makes the standard discount 17.50% of TP.
+create or replace function public.sync_product_tp() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare v_factor numeric;
+begin
+  if new.kind = 'promotional' or coalesce(new.mrp, 0) <= 0 then
+    new.base_trp := 0;
+    new.trade_discount_pct := 0;
+    return new;
+  end if;
+  select tp_factor into v_factor from public.app_settings where id = 1;
+  if v_factor is null or v_factor <= 1 then v_factor := 1.175; end if;
+  new.base_trp := round(new.mrp / v_factor, 2);
+  new.trade_discount_pct := round((new.mrp - new.base_trp) / new.mrp * 100, 2);
+  return new;
+end $$;
+
+create or replace function public.apply_tp_factor() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.tp_factor is distinct from old.tp_factor then
+    update public.products p
+       set updated_at = now()
+     where p.kind = 'saleable' and p.mrp > 0
+       and p.base_trp is distinct from round(p.mrp / new.tp_factor, 2);
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists trg_sync_product_tp on public.products;
+create trigger trg_sync_product_tp before insert or update on public.products
+  for each row execute function public.sync_product_tp();
+drop trigger if exists trg_apply_tp_factor on public.app_settings;
+create trigger trg_apply_tp_factor after update on public.app_settings
+  for each row execute function public.apply_tp_factor();
 
 create table public.batches (
   id uuid primary key default gen_random_uuid(),
@@ -1596,6 +1633,8 @@ revoke execute on function public._audit(text, text, text, jsonb, text) from bio
 revoke execute on function public._refresh_order_status(uuid) from biory_app;
 revoke execute on function public._so_reserved(uuid, uuid) from biory_app;
 revoke execute on function public._usable_qty(uuid, uuid) from biory_app;
+revoke execute on function public.sync_product_tp() from biory_app;
+revoke execute on function public.apply_tp_factor() from biory_app;
 revoke all on table public.so_credentials from biory_app;
 
 -- Included again as backend/sql/03_party_requisitions.sql for databases that already ran an older schema.

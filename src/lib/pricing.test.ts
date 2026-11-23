@@ -1,36 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { baseTrp, checkDiscounts, computeOrderTotals, outstandingDue, paymentStatus } from "./pricing";
+import { checkDiscounts, computeOrderTotals, outstandingDue, paymentStatus, standardDiscountPctOfTp, tradePrice } from "./pricing";
 
 const policy = { so_discount_max_pct: 5, extra_discount_max_pct: 20, extra_discount_so_limit_pct: 5 };
 
 describe("pricing rules", () => {
-  it("MRP ৳100 at 15% standard trade discount gives Base TRP ৳85", () => {
-    expect(baseTrp(100, 15)).toBe(85);
+  it("MRP 450 at factor 1.175 gives TP 382.98 and a 67.02 standard discount", () => {
+    const tp = tradePrice(450, 1.175);
+    expect(tp).toBe(382.98);
+    expect(standardDiscountPctOfTp(1.175)).toBe(17.5);
+    expect(Math.round((450 - tp) * 100) / 100).toBe(67.02);
   });
 
-  it("Base TRP ৳75 only comes from a 25% trade discount", () => {
-    expect(baseTrp(100, 25)).toBe(75);
-  });
-
-  it("order lines: 3 × Napa (MRP 100, TRP 85) + 2 × X (MRP 200, TRP 170)", () => {
-    const t = computeOrderTotals(
-      [
-        { mrp: 100, base_trp: 85, qty: 3 },
-        { mrp: 200, base_trp: 170, qty: 2 },
-      ],
-      0,
-      0,
-    );
-    expect(t.totalMrp).toBe(700);
-    expect(t.totalTrp).toBe(595);
-    expect(t.net).toBe(595);
-  });
-
-  it("SO and extra discounts are both taken off Base TRP", () => {
-    const t = computeOrderTotals([{ mrp: 700, base_trp: 595, qty: 1 }], 5, 7);
-    expect(t.soAmt).toBe(29.75);
-    expect(t.net).toBe(523.6);
-    expect(t.extraAmt).toBe(41.65);
+  it("SO and special discounts are both taken off TP", () => {
+    const t = computeOrderTotals([{ mrp: 450, base_trp: 382.98, qty: 1 }], 2.5, 10);
+    expect(t.soAmt).toBe(9.57);
+    expect(t.net).toBe(335.11);
+    expect(t.extraAmt).toBe(38.3);
+    expect(t.standardDiscount).toBe(67.02);
   });
 
   it("SO discount above 5% is rejected", () => {
@@ -38,9 +24,9 @@ describe("pricing rules", () => {
     expect(checkDiscounts(5, 0, policy).errors.length).toBe(0);
   });
 
-  it("extra discount above 20% is rejected", () => {
-    expect(checkDiscounts(0, 20.5, policy).errors.length).toBe(1);
-    expect(checkDiscounts(0, 20, policy).errors.length).toBe(0);
+  it("special discount above its cap is rejected", () => {
+    expect(checkDiscounts(0, 60.5, { ...policy, extra_discount_max_pct: 60 }).errors.length).toBe(1);
+    expect(checkDiscounts(0, 60, { ...policy, extra_discount_max_pct: 60 }).errors.length).toBe(0);
   });
 
   it("extra discount above the 5% SO authority needs approval", () => {

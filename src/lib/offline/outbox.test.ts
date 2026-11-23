@@ -105,7 +105,7 @@ describe("offline order outbox", () => {
     expect(classifyRpcError({ error: { message: "upstream", code: "" }, status: 503 })).toBe("retry");
     expect(classifyRpcError({ error: { message: "JWT expired", code: "PGRST303" }, status: 401 })).toBe("retry");
     expect(classifyRpcError(noStock)).toBe("reject");
-    expect(classifyRpcError({ error: { message: "Extra discount must be between 0 and 20 percent", code: "P0001" }, status: 400 })).toBe("reject");
+    expect(classifyRpcError({ error: { message: "Special discount must be between 0 and 60 percent", code: "P0001" }, status: 400 })).toBe("reject");
   });
 
   it("counts stock promised to pending queued orders only", () => {

@@ -28,7 +28,7 @@ export const Route = createFileRoute("/")({
 const chain = [
   { icon: Warehouse, label: "Central warehouse", text: "Batch & expiry stock, FEFO" },
   { icon: Boxes, label: "SO inventory", text: "Requisition → issue → receive" },
-  { icon: PackageCheck, label: "Chemist order", text: "Live stock, MRP & TRP" },
+  { icon: PackageCheck, label: "Chemist order", text: "Live stock, MRP & TP" },
   { icon: Truck, label: "Delivery", text: "Full or partial challan" },
   { icon: HandCoins, label: "Collection", text: "Wallet → deposit → receipt" },
   { icon: Stethoscope, label: "Doctor visit", text: "Samples & gifts from SO stock" },
